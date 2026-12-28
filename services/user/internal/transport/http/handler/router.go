@@ -23,6 +23,7 @@ func NewRouter(
 	r := chi.NewRouter()
 	r.Use(middleware.RecoveryMiddleware)
 	r.Use(middleware.LoggingMiddleware(logger))
+	r.Use(middleware.MetricsMiddleware)
 
 	// Public routes
 	r.Group(func(r chi.Router) {
