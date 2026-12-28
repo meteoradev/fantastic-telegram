@@ -36,6 +36,7 @@ import (
 	pb "github.com/meteoradev/fantastic-telegram/services/user/proto"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog"
 	httpSwagger "github.com/swaggo/http-swagger"
 )
@@ -147,6 +148,9 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"ok"}`))
 	})
+
+	// Prometheus metrics
+	r.Handle("/metrics", promhttp.Handler())
 
 	httpSrv := &http.Server{
 		Addr:    ":" + strconv.FormatInt(int64(cfg.HttpPort), 10),
