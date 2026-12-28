@@ -2,14 +2,17 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 
 	"github.com/joho/godotenv"
 	"github.com/meteoradev/fantastic-telegram/notification/config"
 	k "github.com/meteoradev/fantastic-telegram/notification/internal/kafka"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog"
 	"github.com/segmentio/kafka-go"
 )
@@ -39,9 +42,31 @@ func main() {
 	consumer := k.NewConsumer(r)
 	go consumer.Run(ctx)
 
+	// HTTP server for health and metrics
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", promhttp.Handler())
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"ok"}`))
+	})
+	srv := &http.Server{
+		Addr:    ":" + strconv.FormatInt(int64(cfg.HttpPort), 10),
+		Handler: mux,
+	}
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Fatal().Err(err).Msg("Critical error during starting server")
+		}
+	}()
+
 	<-ctx.Done()
 
 	// Shutdown
 	logger.Info().Msg("Shutting down")
-
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		logger.Fatal().Err(err).Msg("Server shutdown failed")
+	}
 }
