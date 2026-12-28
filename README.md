@@ -31,15 +31,21 @@ Built with Go best practices – Clean Architecture, fully tested, and container
 # 1. clone this repository:
 git clone https://github.com/meteoradev/fantastic-telegram.git
 cd fantastic-telegram
-# 2. run the project
+# 2. create .env from the example (edit values if needed):
+cp .env.example .env
+# 3. run the project
 docker compose up -d
-# 3. after all, delete created network and containers.
+# 4. after all, delete created network and containers.
 docker compose down
 ```
 ### After startup, the services will be available at:
 **User Service API:** http://localhost:8080  
 **Post Service API:** http://localhost:8081  
-**Interactive Swagger docs:** http://localhost:8080/swagger/ and http://localhost:8081/swagger/
+**Notification Service:** http://localhost:8082  
+**Interactive Swagger docs:** http://localhost:8080/swagger/ and http://localhost:8081/swagger/  
+**Prometheus:** http://localhost:9090  
+**Grafana:** http://localhost:3000 (default credentials: `admin` / `admin`, configured via `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` in `.env`)  
+**Metrics endpoints:** http://localhost:8080/metrics, http://localhost:8081/metrics, http://localhost:8082/metrics
 ## API endpoints
 ### User Service (port 8080)
 POST /register – create a user, does not require authentication.  
@@ -48,13 +54,29 @@ GET /users/{userID} – get user by ID, does not require authentication.
 GET /users/email/{email} – get user by email, does not require authentication.  
 PUT /users/{userID} – update user, requires authentication (Bearer token).  
 DELETE /users/{userID} – delete user, requires authentication (Bearer token).  
+GET /health – health check, does not require authentication.  
+GET /metrics – Prometheus metrics, does not require authentication.  
 ### Post Service (port 8081)
 POST /posts/ – create a post, requires authentication (Bearer token).  
 GET /posts/id/{postID} – get post by ID, does not require authentication.  
 GET /posts/title/{title} – get post by title, does not require authentication.  
 PUT /posts/{postID} – update a post (ownership validated), requires authentication.  
 DELETE /posts/{postID} – delete a post (ownership validated), requires authentication.  
+GET /health – health check, does not require authentication.  
+GET /metrics – Prometheus metrics, does not require authentication.  
+### Notification Service (port 8082)
+GET /health – health check.  
+GET /metrics – Prometheus metrics.  
 **All endpoints that require authentication expect a valid JWT token in the `Authorization: Bearer <token>` header.**
+## Monitoring & Metrics
+Every service exposes Prometheus metrics on `/metrics`. Prometheus scrapes all three services, and Grafana is automatically provisioned with Prometheus as its default datasource.
+Custom metrics exposed by the HTTP services:
+| Metric | Type | Labels | Description |
+|--------|------|--------|-------------|
+| `fantastic_telegram_http_requests_total` | counter | `service`, `method`, `route`, `status` | Total number of HTTP requests |
+| `fantastic_telegram_http_request_duration_seconds` | histogram | `service`, `method`, `route`, `status` | HTTP request duration in seconds |
+Standard Go runtime (`go_*`) and process (`process_*`) metrics are exposed as well.
+Prometheus configuration lives in `monitoring/prometheus.yml`, Grafana datasource provisioning in `monitoring/grafana/provisioning/`.
 ## Running Tests
 Unit tests are written with the standard `testing` package and run locally:
 ```bash
@@ -85,7 +107,7 @@ go test ./services/user/test/... -count=1
 ## Database Migrations
 Migrations are managed with golang-migrate and stored in `migrations/`:
 ```bash
-# Apply all migrations (handled automatically by docker-compose)
+# Apply all migrations (handled automatically by the `migrate` service in docker-compose)
 # Or manually:
 migrate -path migrations -database "postgresql://..." up
 ```
