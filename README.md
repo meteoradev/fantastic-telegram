@@ -9,6 +9,7 @@ Built with Go best practices – Clean Architecture, fully tested, and container
 - **Outbox Pattern** – Atomic post + event writes ensure no lost notifications. Kafka consumer processes async events.
 - **Security & Isolation** – JWT authentication, rate limiting (Redis-based sliding window), and per-user post ownership validation.
 - **Performance Optimized** – gRPC client for user validation, Redis cache layer, and structured Zerolog logging with trace IDs.
+- **Observability** – Prometheus metrics on `/metrics` (HTTP request counters and latency histograms, plus Go runtime and process metrics), scraped by Prometheus and visualized in Grafana with auto-provisioned datasource.
 - **Quality First** – 100% passing unit tests (handler, service, domain), Docker Compose integration tests, and SOLID principles.
 ---
 ## Tech Stack
@@ -21,6 +22,8 @@ Built with Go best practices – Clean Architecture, fully tested, and container
 ![Docker](https://img.shields.io/badge/Docker-✓-blue?logo=docker)
 ![JWT](https://img.shields.io/badge/JWT-✓-lightgrey)
 ![Zerolog](https://img.shields.io/badge/Zerolog-✓-silver)
+![Prometheus](https://img.shields.io/badge/Prometheus-✓-E6522C?logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-✓-F46800?logo=grafana&logoColor=white)
 ---
 ## Quick Start
 ### Prerequisites
