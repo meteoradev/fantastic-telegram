@@ -33,9 +33,23 @@ git clone https://github.com/meteoradev/fantastic-telegram.git
 cd fantastic-telegram
 # 2. create .env from the example (edit values if needed):
 cp .env.example .env
-# 3. run the project
+# 3. precreate volumes and grant all necessary permissions 
+mkdir -p docker_data/.postgres_data
+mkdir -p docker_data/.redis_data
+mkdir -p docker_data/.kafka_data
+mkdir -p docker_data/.grafana_data
+mkdir -p docker_data/.prometheus_data
+mkdir -p docker_data/.Zookeeper/data
+mkdir -p docker_data/.Zookeeper/log
+sudo chown -R 999:999   docker_data/.postgres_data
+sudo chown -R 999:999   docker_data/.redis_data
+sudo chown -R 1000:1000 docker_data/.kafka_data
+sudo chown -R 472:472   docker_data/.grafana_data
+sudo chown -R 65534:65534 docker_data/.prometheus_data
+sudo chown -R 1000:1000 docker_data/.Zookeeper
+# 4. run the project
 docker compose up -d
-# 4. after all, delete created network and containers.
+# 5. after all, delete created network and containers.
 docker compose down
 ```
 ### After startup, the services will be available at:
