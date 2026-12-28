@@ -19,6 +19,7 @@ func NewRouter(
 	r := chi.NewRouter()
 	r.Use(middleware.RecoveryMiddleware)
 	r.Use(middleware.LoggingMiddleware(logger))
+	r.Use(middleware.MetricsMiddleware)
 	r.Route("/posts", func(r chi.Router) {
 		// Public routes
 		r.Group(func(r chi.Router) {
