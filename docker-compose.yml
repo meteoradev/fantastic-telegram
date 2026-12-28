@@ -28,6 +28,22 @@ services:
     networks:
       - app_network
 
+  migrate:
+    image: migrate/migrate:v4.17.1
+    container_name: migrate
+    volumes:
+      - ./migrations:/migrations
+    command:
+      - "-path=/migrations"
+      - "-database=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
+      - "up"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - app_network
+
   redis:
     image: redis:8.8-alpine
     container_name: redis
@@ -60,6 +76,7 @@ services:
     container_name: zookeeper
     volumes:
       - ./docker_data/.Zookeeper:/var/lib/zookeeper/data
+      - ./docker_data/.Zookeeper/log:/var/lib/zookeeper/log
     env_file:
       - ./.env
     environment:
@@ -127,9 +144,6 @@ services:
     build:
       context: .
       dockerfile: services/post/Dockerfile
-    dns:
-    - 8.8.8.8
-    - 1.1.1.1
     container_name: post_service
     restart: unless-stopped
     env_file:
@@ -153,6 +167,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       kafka:
@@ -164,9 +180,6 @@ services:
     build:
       context: .
       dockerfile: services/notification/Dockerfile
-    dns:
-    - 8.8.8.8
-    - 1.1.1.1
     container_name: notification_service
     restart: unless-stopped
     env_file:
@@ -193,9 +206,6 @@ services:
     build:
       context: .
       dockerfile: services/user/Dockerfile
-    dns:
-    - 8.8.8.8
-    - 1.1.1.1
     container_name: user_service
     restart: unless-stopped
     env_file:
@@ -217,10 +227,50 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       kafka:
         condition: service_healthy
+    networks:
+      - app_network
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker_data/.prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "${PROMETHEUS_PORT}:9090"
+    depends_on:
+      - user
+      - post
+      - notification
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  grafana:
+    image: grafana/grafana:11.5.0
+    container_name: grafana
+    env_file:
+      - ./.env
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker_data/.grafana_data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
     networks:
       - app_network
 
